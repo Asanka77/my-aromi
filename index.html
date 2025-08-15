@@ -1,0 +1,1091 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Honeypot System - Enhanced Flow Visualizer</title>
+    <style>
+        :root {
+            --bg-start: #0a0a15;
+            --bg-end: #1a1a2e;
+            --text-color: #ffffff;
+            --accent-1: #00d4ff;
+            --accent-2: #ff0080;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+            font-family: 'Segoe UI', Arial, sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            color: var(--text-color);
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .header {
+            text-align: center;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            background: linear-gradient(45deg, var(--accent-1), var(--accent-2));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1rem;
+            color: #cccccc;
+            line-height: 1.5;
+        }
+
+        .system-layers {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+        }
+
+        @media (min-width: 1024px) {
+            .system-layers {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .layer {
+            position: relative;
+            min-height: 120px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+
+        .layer-title {
+            position: absolute;
+            top: -10px;
+            left: 15px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            padding: 6px 12px;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            animation: slideDown 0.5s ease;
+        }
+
+        .layer-content {
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .component {
+            position: relative;
+            padding: 10px 14px;
+            border-radius: 8px;
+            backdrop-filter: blur(8px);
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            font-size: 0.9rem;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+            min-width: 120px;
+            min-height: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            animation: fadeIn 0.8s ease;
+        }
+
+        .component:hover {
+            transform: scale(1.05);
+            border-color: rgba(255, 255, 255, 0.3);
+            box-shadow: 0 6px 20px rgba(255, 255, 255, 0.1);
+        }
+
+        .component.active {
+            border-color: #00ff88;
+            box-shadow: 0 0 20px rgba(0, 255, 136, 0.5);
+            animation: pulse 1.5s ease-in-out;
+        }
+
+        .component.processing {
+            border-color: #ffaa00;
+            box-shadow: 0 0 20px rgba(255, 170, 0, 0.5);
+            animation: processingPulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes processingPulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+
+        .component h3 {
+            margin-bottom: 5px;
+            font-size: 1rem;
+            line-height: 1.2;
+        }
+
+        .component p {
+            font-size: 0.8rem;
+            opacity: 0.9;
+            line-height: 1.3;
+        }
+
+        .component .status-indicator {
+            position: absolute;
+            top: 5px;
+            right: 5px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #4caf50;
+            opacity: 0.8;
+        }
+
+        /* Traffic Sources */
+        .users-layer .legitimate { background: linear-gradient(135deg, #4caf50, #2e7d32); }
+        .users-layer .attacker { background: linear-gradient(135deg, #f44336, #c62828); }
+        .users-layer .bot-traffic { background: linear-gradient(135deg, #ff9800, #f57c00); }
+
+        /* Network Layer */
+        .network-layer .internet { background: linear-gradient(135deg, #2196f3, #1976d2); }
+        .network-layer .waf { background: linear-gradient(135deg, #9c27b0, #7b1fa2); }
+        .network-layer .load-balancer { background: linear-gradient(135deg, #ff5722, #d84315); }
+
+        /* Classification System */
+        .classification-layer .traffic-analyzer { background: linear-gradient(135deg, #00bcd4, #0097a7); }
+        .classification-layer .risk-scorer { background: linear-gradient(135deg, #673ab7, #512da8); }
+        .classification-layer .ml-classifier { background: linear-gradient(135deg, #3f51b5, #303f9f); }
+
+        /* Application Layer */
+        .app-layer .production { background: linear-gradient(135deg, #4caf50, #388e3c); }
+        .app-layer .honeypot { background: linear-gradient(135deg, #ff9800, #f57c00); }
+
+        /* DevOps Layer */
+        .devops-layer .cicd { background: linear-gradient(135deg, #607d8b, #455a64); }
+        .devops-layer .container-registry { background: linear-gradient(135deg, #795548, #5d4037); }
+        .devops-layer .kubernetes { background: linear-gradient(135deg, #326ce5, #1565c0); }
+
+        /* Monitoring Layer */
+        .monitoring-layer .kafka { background: linear-gradient(135deg, #e91e63, #c2185b); }
+        .monitoring-layer .elk-stack { background: linear-gradient(135deg, #009688, #00796b); }
+        .monitoring-layer .ai-engine { background: linear-gradient(135deg, #00bcd4, #0097a7); }
+
+        /* Response Layer */
+        .response-layer .dashboard { background: linear-gradient(135deg, #e91e63, #ad1457); }
+        .response-layer .siem { background: linear-gradient(135deg, #795548, #5d4037); }
+        .response-layer .response-system { background: linear-gradient(135deg, #ff5722, #d84315); }
+        .response-layer .ml-feedback { background: linear-gradient(135deg, #3f51b5, #303f9f); }
+
+        /* Data Flow Arrows */
+        .flow-arrow {
+            position: absolute;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .flow-arrow svg {
+            width: 100%;
+            height: 100%;
+        }
+
+        .flow-arrow path {
+            stroke-width: 3;
+            fill: none;
+            stroke-dasharray: 8, 4;
+            animation: flowMove 1.5s linear infinite;
+            opacity: 0;
+        }
+
+        .flow-arrow.active path {
+            opacity: 0.9;
+        }
+
+        .flow-arrow text {
+            font-size: 12px;
+            fill: var(--text-color);
+            opacity: 0.9;
+        }
+
+        @keyframes flowMove {
+            0% { stroke-dashoffset: 12; }
+            100% { stroke-dashoffset: 0; }
+        }
+
+        /* Data Packets */
+        .data-packet {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            z-index: 10;
+            opacity: 0;
+            pointer-events: none;
+            animation: float 2s ease-in-out infinite;
+        }
+
+        .data-packet.legit-user {
+            background: radial-gradient(circle, #4caf50, #2e7d32);
+            box-shadow: 0 0 10px rgba(76, 175, 80, 0.8);
+        }
+
+        .data-packet.malicious-user {
+            background: radial-gradient(circle, #f44336, #c62828);
+            box-shadow: 0 0 10px rgba(244, 67, 54, 0.8);
+        }
+
+        .data-packet.bot-traffic {
+            background: radial-gradient(circle, #ff9800, #f57c00);
+            box-shadow: 0 0 10px rgba(255, 152, 0, 0.8);
+        }
+
+        .data-packet.deployment {
+            background: radial-gradient(circle, #607d8b, #455a64);
+            box-shadow: 0 0 10px rgba(96, 125, 139, 0.8);
+        }
+
+        @keyframes float {
+            0%,100% { transform: translateY(0); }
+            50% { transform: translateY(-4px); }
+        }
+
+        /* Classification Decision Box */
+        .decision-box {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid #00ff88;
+            border-radius: 8px;
+            padding: 10px;
+            font-size: 0.85rem;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 15;
+            backdrop-filter: blur(8px);
+            min-width: 180px;
+        }
+
+        .decision-box.show {
+            opacity: 1;
+            animation: fadeInOut 2.5s ease-in-out;
+        }
+
+        @keyframes fadeInOut {
+            0%, 100% { opacity: 0; }
+            20%, 80% { opacity: 1; }
+        }
+
+        .decision-content {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .risk-score {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .score-bar {
+            width: 70px;
+            height: 6px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .score-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.5s ease;
+        }
+
+        .score-fill.low { background: linear-gradient(90deg, #4caf50, #8bc34a); }
+        .score-fill.medium { background: linear-gradient(90deg, #ff9800, #ffc107); }
+        .score-fill.high { background: linear-gradient(90deg, #f44336, #ff5722); }
+
+        /* Sidebar */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            right: -300px;
+            width: 300px;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+            border-left: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 20px;
+            transition: right 0.3s ease;
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar.active {
+            right: 0;
+        }
+
+        .sidebar-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: linear-gradient(135deg, var(--accent-1), #0097a7);
+            border: none;
+            color: var(--text-color);
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            z-index: 101;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .panel h3 {
+            margin-bottom: 10px;
+            font-size: 1rem;
+            color: #00ff88;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 6px 0;
+            padding: 5px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+        }
+
+        .status-value {
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        .classification-metrics {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px;
+        }
+
+        .metric-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 0.85rem;
+        }
+
+        .metric-value {
+            display: block;
+            font-size: 1rem;
+            font-weight: bold;
+            color: #00ff88;
+        }
+
+        /* Control Panel */
+        .control-panel {
+            background: rgba(0, 0, 0, 0.8);
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            margin: 20px auto;
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+        }
+
+        .control-btn {
+            background: linear-gradient(135deg, var(--accent-1), #0097a7);
+            border: none;
+            color: var(--text-color);
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            margin: 4px;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            font-weight: 500;
+        }
+
+        .control-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(0, 212, 255, 0.4);
+        }
+
+        .control-btn:active {
+            transform: translateY(0);
+        }
+
+        .control-btn.danger {
+            background: linear-gradient(135deg, #f44336, #d32f2f);
+        }
+
+        .control-btn.danger:hover {
+            box-shadow: 0 4px 10px rgba(244, 67, 54, 0.4);
+        }
+
+        /* Legend */
+        .legend {
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 8px 0;
+            font-size: 0.9rem;
+        }
+
+        .legend-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            margin-right: 8px;
+            flex-shrink: 0;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1366px) {
+            .component {
+                min-width: 100px;
+                min-height: 70px;
+                font-size: 0.85rem;
+            }
+
+            .header h1 {
+                font-size: 1.8rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .layer-content {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            .component {
+                min-width: 90%;
+                margin-bottom: 10px;
+            }
+
+            .control-panel {
+                width: 90%;
+            }
+
+            .sidebar {
+                width: 100%;
+                right: -100%;
+            }
+
+            .sidebar.active {
+                right: 0;
+            }
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛡️ AI-Enabled Adaptive Honeypot System</h1>
+            <p>Real-time Traffic Classification & Threat Response<br>
+            <em>Interactive visualization of AI-driven security</em></p>
+        </div>
+        <!-- System layers structure remains the same -->
+        <div class="system-layers">
+            <div class="layer users-layer">
+                <div class="layer-title">Traffic Sources</div>
+                <div class="layer-content">
+                    <div class="component legitimate" id="legitimate">
+                        <div class="status-indicator"></div>
+                        <h3>👤 Legitimate Users</h3>
+                        <p>Normal behavior<br>Low risk</p>
+                    </div>
+                    <div class="component attacker" id="attacker">
+                        <div class="status-indicator" style="background: #f44336;"></div>
+                        <h3>🚨 Malicious Actors</h3>
+                        <p>Suspicious patterns<br>High risk</p>
+                    </div>
+                    <div class="component bot-traffic" id="bot-traffic">
+                        <div class="status-indicator" style="background: #ff9800;"></div>
+                        <h3>🤖 Automated Bots</h3>
+                        <p>Scripted actions<br>Medium risk</p>
+                    </div>
+                </div>
+            </div>
+            <div class="layer network-layer">
+                <div class="layer-title">Network Security</div>
+                <div class="layer-content">
+                    <div class="component internet" id="internet">
+                        <h3>🌐 Internet Gateway</h3>
+                        <p>Traffic entry point</p>
+                    </div>
+                    <div class="component waf" id="waf">
+                        <h3>🛡️ WAF</h3>
+                        <p>Initial filtering</p>
+                    </div>
+                    <div class="component load-balancer" id="load-balancer">
+                        <h3>⚖️ Load Balancer</h3>
+                        <p>AI-driven routing</p>
+                    </div>
+                </div>
+            </div>
+            <div class="layer classification-layer">
+                <div class="layer-title">Traffic Classification</div>
+                <div class="layer-content">
+                    <div class="component traffic-analyzer" id="traffic-analyzer">
+                        <h3>🔍 Analyzer</h3>
+                        <p>Pattern analysis</p>
+                    </div>
+                    <div class="component risk-scorer" id="risk-scorer">
+                        <h3>📊 Risk Scorer</h3>
+                        <p>Threat scoring</p>
+                    </div>
+                    <div class="component ml-classifier" id="ml-classifier">
+                        <h3>🧠 ML Classifier</h3>
+                        <p>Real-time prediction</p>
+                    </div>
+                </div>
+            </div>
+            <div class="layer app-layer">
+                <div class="layer-title">Applications</div>
+                <div class="layer-content">
+                    <div class="component production" id="production">
+                        <h3>🏢 Production</h3>
+                        <p>Live app</p>
+                    </div>
+                    <div class="component honeypot" id="honeypot">
+                        <h3>🍯 Honeypot</h3>
+                        <p>Threat sandbox</p>
+                    </div>
+                </div>
+            </div>
+            <div class="layer devops-layer">
+                <div class="layer-title">DevOps</div>
+                <div class="layer-content">
+                    <div class="component cicd" id="cicd">
+                        <h3>🔄 CI/CD</h3>
+                        <p>Auto deployment</p>
+                    </div>
+                    <div class="component container-registry" id="container-registry">
+                        <h3>📦 Registry</h3>
+                        <p>Image storage</p>
+                    </div>
+                    <div class="component kubernetes" id="kubernetes">
+                        <h3>☸️ Kubernetes</h3>
+                        <p>Orchestration</p>
+                    </div>
+                </div>
+            </div>
+            <div class="layer monitoring-layer">
+                <div class="layer-title">Monitoring & Analysis</div>
+                <div class="layer-content">
+                    <div class="component kafka" id="kafka">
+                        <h3>📊 Kafka</h3>
+                        <p>Data streaming</p>
+                    </div>
+                    <div class="component elk-stack" id="elk-stack">
+                        <h3>📋 ELK Stack</h3>
+                        <p>Log analytics</p>
+                    </div>
+                    <div class="component ai-engine" id="ai-engine">
+                        <h3>🤖 AI Engine</h3>
+                        <p>Threat detection</p>
+                    </div>
+                </div>
+            </div>
+            <div class="layer response-layer">
+                <div class="layer-title">Response & Learning</div>
+                <div class="layer-content">
+                    <div class="component dashboard" id="dashboard">
+                        <h3>📱 Dashboard</h3>
+                        <p>Real-time monitoring</p>
+                    </div>
+                    <div class="component siem" id="siem">
+                        <h3>🔍 SIEM</h3>
+                        <p>Incident management</p>
+                    </div>
+                    <div class="component response-system" id="response-system">
+                        <h3>🚫 Response</h3>
+                        <p>Threat mitigation</p>
+                    </div>
+                    <div class="component ml-feedback" id="ml-feedback">
+                        <h3>🎯 ML Feedback</h3>
+                        <p>Continuous learning</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="decision-box" id="decision-box">
+            <div class="decision-content">
+                <div style="font-weight: bold; margin-bottom: 5px;">🧠 Classification</div>
+                <div class="risk-score">
+                    <span>Risk Score:</span>
+                    <div class="score-bar">
+                        <div class="score-fill" id="score-fill"></div>
+                    </div>
+                    <span id="score-text">0%</span>
+                </div>
+                <div style="font-size: 0.8rem; margin-top: 5px;" id="decision-factors">
+                    Analyzing...
+                </div>
+                <div style="font-weight: bold; color: #00ff88;" id="routing-decision">
+                    → Calculating...
+                </div>
+            </div>
+        </div>
+
+        <div class="control-panel">
+            <h3>🎮 Controls</h3>
+            <div style="margin-top: 10px;">
+                <button class="control-btn" onclick="startSimulation()">▶️ Auto</button>
+                <button class="control-btn danger" onclick="stopSimulation()">⏹️ Stop</button>
+                <button class="control-btn" onclick="simulateLegitimate()">👤 Legit</button>
+                <button class="control-btn danger" onclick="simulateAttack()">⚡ Attack</button>
+                <button class="control-btn" onclick="simulateBot()">🤖 Bot</button>
+                <button class="control-btn" onclick="simulateDeployment()">🔄 Deploy</button>
+                <button class="control-btn" onclick="resetCounters()">🔄 Reset</button>
+            </div>
+        </div>
+    </div>
+
+    <button class="sidebar-toggle" onclick="toggleSidebar()">☰ Metrics</button>
+    <div class="sidebar" id="sidebar">
+        <div class="panel">
+            <h3>📊 System Metrics</h3>
+            <div class="status-item">
+                <span>Total Requests:</span>
+                <span class="status-value" id="total-requests">0</span>
+            </div>
+            <div class="status-item">
+                <span>Threats Detected:</span>
+                <span class="status-value" id="threats-detected">0</span>
+            </div>
+            <div class="status-item">
+                <span>Responses Executed:</span>
+                <span class="status-value" id="responses-executed">0</span>
+            </div>
+            <div class="status-item">
+                <span>ML Updates:</span>
+                <span class="status-value" id="ml-updates">0</span>
+            </div>
+        </div>
+        <div class="panel">
+            <h3>🎯 Classification Accuracy</h3>
+            <div class="classification-metrics">
+                <div class="metric-item">
+                    <span class="metric-value" id="accuracy-rate">99.2%</span>
+                    <div>Accuracy</div>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-value" id="false-positive">0.3%</span>
+                    <div>False Positive</div>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-value" id="true-positive">98.1%</span>
+                    <div>True Positive</div>
+                </div>
+                <div class="metric-item">
+                    <span class="metric-value" id="system-efficiency">99.7%</span>
+                    <div>Efficiency</div>
+                </div>
+            </div>
+        </div>
+        <div class="legend">
+            <h3>🎨 Traffic Legend</h3>
+            <div class="legend-item">
+                <div class="legend-color" style="background: radial-gradient(circle, #4caf50, #2e7d32);"></div>
+                <span>Legitimate Traffic</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: radial-gradient(circle, #f44336, #c62828);"></div>
+                <span>Malicious Traffic</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: radial-gradient(circle, #ff9800, #f57c00);"></div>
+                <span>Bot Traffic</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: radial-gradient(circle, #607d8b, #455a64);"></div>
+                <span>Deployment</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // JavaScript unchanged except minor refactoring for clarity
+        let simulationInterval;
+        const totalRequests = document.getElementById('total-requests');
+        const threatsDetected = document.getElementById('threats-detected');
+        const responsesExecuted = document.getElementById('responses-executed');
+        const mlUpdates = document.getElementById('ml-updates');
+        let counters = { total: 0, threats: 0, responses: 0, updates: 0 };
+
+        const updateCounters = () => {
+            totalRequests.textContent = counters.total;
+            threatsDetected.textContent = counters.threats;
+            responsesExecuted.textContent = counters.responses;
+            mlUpdates.textContent = counters.updates;
+        };
+
+        const createArrow = (fromId, toId, label, color) => {
+            const fromEl = document.getElementById(fromId);
+            const toEl = document.getElementById(toId);
+            const container = document.querySelector('.container');
+            const arrow = document.createElement('div');
+            arrow.classList.add('flow-arrow');
+            arrow.id = `arrow-${fromId}-to-${toId}`;
+            container.appendChild(arrow);
+            updateArrow(arrow, fromEl, toEl, label, color);
+            return arrow;
+        };
+
+        const updateArrow = (arrow, fromEl, toEl, label, color) => {
+            const fromRect = fromEl.getBoundingClientRect();
+            const toRect = toEl.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            const x1 = fromRect.left - containerRect.left + fromRect.width / 2;
+            const y1 = fromRect.bottom - containerRect.top;
+            const x2 = toRect.left - containerRect.left + toRect.width / 2;
+            const y2 = toRect.top - containerRect.top;
+            const midY = (y1 + y2) / 2;
+            const width = Math.abs(x2 - x1);
+            const height = Math.abs(y2 - y1);
+            arrow.style.left = `${Math.min(x1, x2)}px`;
+            arrow.style.top = `${Math.min(y1, y2)}px`;
+            arrow.style.width = `${width}px`;
+            arrow.style.height = `${height}px`;
+            arrow.innerHTML = `
+                <svg>
+                    <path d="M${x1 - Math.min(x1, x2)},${y1 - Math.min(y1, y2)} C${x1 - Math.min(x1, x2)},${midY - Math.min(y1, y2)} ${x2 - Math.min(x1, x2)},${midY - Math.min(y1, y2)} ${x2 - Math.min(x1, x2)},${y2 - Math.min(y1, y2)}" stroke="${color}" />
+                    <text x="${width / 2}" y="${height / 2}" text-anchor="middle">${label}</text>
+                </svg>
+            `;
+        };
+
+        const createPacket = (type, startElement) => {
+            const packet = document.createElement('div');
+            packet.classList.add('data-packet', type);
+            const container = document.querySelector('.container');
+            container.appendChild(packet);
+            const startRect = startElement.getBoundingClientRect();
+            const containerRect = container.getBoundingClientRect();
+            packet.style.left = `${startRect.left - containerRect.left + startRect.width / 2 - 6}px`;
+            packet.style.top = `${startRect.top - containerRect.top + startRect.height / 2 - 6}px`;
+            packet.style.opacity = '1';
+            return packet;
+        };
+
+        const animatePacket = (packet, targetElement, duration = 800, onComplete) => {
+            const targetRect = targetElement.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            const targetX = targetRect.left - containerRect.left + targetRect.width / 2 - 6;
+            const targetY = targetRect.top - containerRect.top + targetRect.height / 2 - 6;
+            packet.style.transition = `left ${duration}ms ease-in-out, top ${duration}ms ease-in-out`;
+            packet.style.left = `${targetX}px`;
+            packet.style.top = `${targetY}px`;
+            setTimeout(() => onComplete && onComplete(), duration);
+        };
+
+        const removePacket = packet => packet.remove();
+
+        const highlightComponent = (component, className = 'active', duration = 800) => {
+            component.classList.add(className);
+            setTimeout(() => component.classList.remove(className), duration);
+        };
+
+        const showDecision = (risk, factors, decision) => {
+            const box = document.getElementById('decision-box');
+            const fill = document.getElementById('score-fill');
+            const text = document.getElementById('score-text');
+            const factorsEl = document.getElementById('decision-factors');
+            const decisionEl = document.getElementById('routing-decision');
+            text.textContent = `${risk}%`;
+            fill.style.width = `${risk}%`;
+            fill.classList.remove('low', 'medium', 'high');
+            if (risk < 30) {
+                fill.classList.add('low');
+            } else if (risk < 70) {
+                fill.classList.add('medium');
+            } else {
+                fill.classList.add('high');
+            }
+            factorsEl.textContent = factors;
+            decisionEl.textContent = decision;
+            const loadBalancer = document.getElementById('load-balancer');
+            const lbRect = loadBalancer.getBoundingClientRect();
+            const containerRect = document.querySelector('.container').getBoundingClientRect();
+            box.style.left = `${lbRect.left - containerRect.left + lbRect.width / 2 - 90}px`;
+            box.style.top = `${lbRect.top - containerRect.top + lbRect.height + 10}px`;
+            box.classList.add('show');
+            setTimeout(() => {
+                box.classList.remove('show');
+                fill.classList.remove('low', 'medium', 'high');
+            }, 2500);
+        };
+
+        const toggleSidebar = () => document.getElementById('sidebar').classList.toggle('active');
+
+        function simulateTraffic(type) {
+            let startId, packetType, risk, factors, decision, targetApp, isThreat = false, arrowColor;
+            switch (type) {
+                case 'legit':
+                    startId = 'legitimate';
+                    packetType = 'legit-user';
+                    risk = Math.floor(Math.random() * 20 + 5);
+                    factors = 'Normal patterns: standard UA, low freq';
+                    decision = '→ To Production';
+                    targetApp = 'production';
+                    arrowColor = '#4caf50';
+                    break;
+                case 'attack':
+                    startId = 'attacker';
+                    packetType = 'malicious-user';
+                    risk = Math.floor(Math.random() * 20 + 80);
+                    factors = 'Suspicious: anomalous headers, high freq';
+                    decision = '→ To Honeypot';
+                    targetApp = 'honeypot';
+                    isThreat = true;
+                    arrowColor = '#f44336';
+                    break;
+                case 'bot':
+                    startId = 'bot-traffic';
+                    packetType = 'bot-traffic';
+                    risk = Math.floor(Math.random() * 30 + 40);
+                    factors = 'Bot-like: scripted UA, repetitive actions';
+                    decision = '→ To Honeypot';
+                    targetApp = 'honeypot';
+                    isThreat = true;
+                    arrowColor = '#ff9800';
+                    break;
+            }
+            counters.total++;
+            if (isThreat) counters.threats++;
+            updateCounters();
+
+            const arrows = [
+                createArrow('legitimate', 'internet', 'User Traffic', '#4caf50'),
+                createArrow('attacker', 'internet', 'Attack Traffic', '#f44336'),
+                createArrow('bot-traffic', 'internet', 'Bot Traffic', '#ff9800'),
+                createArrow('internet', 'waf', 'Filtered', '#2196f3'),
+                createArrow('waf', 'load-balancer', 'Routed', '#ff5722'),
+                createArrow('load-balancer', 'traffic-analyzer', 'Analyzed', '#00bcd4'),
+                createArrow('traffic-analyzer', 'risk-scorer', 'Scored', '#673ab7'),
+                createArrow('risk-scorer', 'ml-classifier', 'Classified', '#3f51b5'),
+                createArrow('ml-classifier', targetApp, decision, arrowColor),
+                createArrow(targetApp, 'kafka', 'Logged', '#e91e63'),
+                createArrow('kafka', 'elk-stack', 'Aggregated', '#009688'),
+                createArrow('elk-stack', 'ai-engine', 'Analyzed', '#00bcd4')
+            ];
+            if (isThreat) {
+                arrows.push(
+                    createArrow('ai-engine', 'dashboard', 'Visualized', '#e91e63'),
+                    createArrow('dashboard', 'siem', 'Correlated', '#795548'),
+                    createArrow('siem', 'response-system', 'Mitigated', '#ff5722'),
+                    createArrow('response-system', 'ml-feedback', 'Learned', '#3f51b5')
+                );
+            }
+
+            const start = document.getElementById(startId);
+            const packet = createPacket(packetType, start);
+            highlightComponent(start);
+            setTimeout(() => {
+                arrows[0].classList.add('active');
+                animatePacket(packet, document.getElementById('internet'), 600, () => {
+                    highlightComponent(document.getElementById('internet'));
+                    arrows[0].classList.remove('active');
+                    arrows[1].classList.add('active');
+                    animatePacket(packet, document.getElementById('waf'), 600, () => {
+                        highlightComponent(document.getElementById('waf'));
+                        arrows[1].classList.remove('active');
+                        arrows[2].classList.add('active');
+                        animatePacket(packet, document.getElementById('load-balancer'), 600, () => {
+                            highlightComponent(document.getElementById('load-balancer'), 'processing');
+                            arrows[2].classList.remove('active');
+                            arrows[3].classList.add('active');
+                            setTimeout(() => {
+                                animatePacket(packet, document.getElementById('traffic-analyzer'), 400, () => {
+                                    highlightComponent(document.getElementById('traffic-analyzer'));
+                                    arrows[3].classList.remove('active');
+                                    arrows[4].classList.add('active');
+                                    animatePacket(packet, document.getElementById('risk-scorer'), 400, () => {
+                                        highlightComponent(document.getElementById('risk-scorer'));
+                                        arrows[4].classList.remove('active');
+                                        arrows[5].classList.add('active');
+                                        animatePacket(packet, document.getElementById('ml-classifier'), 400, () => {
+                                            highlightComponent(document.getElementById('ml-classifier'));
+                                            arrows[5].classList.remove('active');
+                                            arrows[6].classList.add('active');
+                                            showDecision(risk, factors, decision);
+                                            setTimeout(() => {
+                                                animatePacket(packet, document.getElementById(targetApp), 600, () => {
+                                                    highlightComponent(document.getElementById(targetApp));
+                                                    arrows[6].classList.remove('active');
+                                                    arrows[7].classList.add('active');
+                                                    animatePacket(packet, document.getElementById('kafka'), 600, () => {
+                                                        highlightComponent(document.getElementById('kafka'));
+                                                        arrows[7].classList.remove('active');
+                                                        arrows[8].classList.add('active');
+                                                        animatePacket(packet, document.getElementById('elk-stack'), 600, () => {
+                                                            highlightComponent(document.getElementById('elk-stack'));
+                                                            arrows[8].classList.remove('active');
+                                                            arrows[9].classList.add('active');
+                                                            animatePacket(packet, document.getElementById('ai-engine'), 600, () => {
+                                                                highlightComponent(document.getElementById('ai-engine'));
+                                                                arrows[9].classList.remove('active');
+                                                                if (isThreat) {
+                                                                    counters.responses++;
+                                                                    updateCounters();
+                                                                    arrows[10].classList.add('active');
+                                                                    animatePacket(packet, document.getElementById('dashboard'), 600, () => {
+                                                                        highlightComponent(document.getElementById('dashboard'));
+                                                                        arrows[10].classList.remove('active');
+                                                                        arrows[11].classList.add('active');
+                                                                        animatePacket(packet, document.getElementById('siem'), 600, () => {
+                                                                            highlightComponent(document.getElementById('siem'));
+                                                                            arrows[11].classList.remove('active');
+                                                                            arrows[12].classList.add('active');
+                                                                            animatePacket(packet, document.getElementById('response-system'), 600, () => {
+                                                                                highlightComponent(document.getElementById('response-system'));
+                                                                                arrows[12].classList.remove('active');
+                                                                                arrows[13].classList.add('active');
+                                                                                animatePacket(packet, document.getElementById('ml-feedback'), 600, () => {
+                                                                                    highlightComponent(document.getElementById('ml-feedback'));
+                                                                                    counters.updates++;
+                                                                                    updateCounters();
+                                                                                    arrows[13].classList.remove('active');
+                                                                                    removePacket(packet);
+                                                                                    arrows.forEach(arrow => arrow.remove());
+                                                                                });
+                                                                            });
+                                                                        });
+                                                                    });
+                                                                } else {
+                                                                    removePacket(packet);
+                                                                    arrows.forEach(arrow => arrow.remove());
+                                                                }
+                                                            });
+                                                        });
+                                                    });
+                                                });
+                                            }, 1000);
+                                        });
+                                    });
+                                });
+                            }, 800);
+                        });
+                    });
+                });
+            }, 500);
+
+            window.addEventListener('resize', () => {
+                arrows.forEach(arrow => {
+                    const [from, to] = arrow.id.split('-').slice(1, 3);
+                    updateArrow(arrow, document.getElementById(from), document.getElementById(to), arrow.querySelector('text').textContent, arrow.querySelector('path').getAttribute('stroke'));
+                });
+            });
+        }
+
+        function simulateDeployment() {
+            const start = document.getElementById('cicd');
+            const packet = createPacket('deployment', start);
+            const arrows = [
+                createArrow('cicd', 'container-registry', 'Image Push', '#607d8b'),
+                createArrow('container-registry', 'kubernetes', 'Orchestrated', '#326ce5'),
+                createArrow('kubernetes', 'production', 'Deployed', '#4caf50'),
+                createArrow('kubernetes', 'honeypot', 'Deployed', '#ff9800')
+            ];
+            highlightComponent(start);
+            arrows[0].classList.add('active');
+            animatePacket(packet, document.getElementById('container-registry'), 600, () => {
+                highlightComponent(document.getElementById('container-registry'));
+                arrows[0].classList.remove('active');
+                arrows[1].classList.add('active');
+                animatePacket(packet, document.getElementById('kubernetes'), 600, () => {
+                    highlightComponent(document.getElementById('kubernetes'));
+                    arrows[1].classList.remove('active');
+                    arrows[2].classList.add('active');
+                    animatePacket(packet, document.getElementById('production'), 600, () => {
+                        highlightComponent(document.getElementById('production'));
+                        arrows[2].classList.remove('active');
+                        removePacket(packet);
+                    });
+                    const packet2 = createPacket('deployment', document.getElementById('kubernetes'));
+                    arrows[3].classList.add('active');
+                    animatePacket(packet2, document.getElementById('honeypot'), 600, () => {
+                        highlightComponent(document.getElementById('honeypot'));
+                        arrows[3].classList.remove('active');
+                        removePacket(packet2);
+                        arrows.forEach(arrow => arrow.remove());
+                    });
+                });
+            });
+
+            window.addEventListener('resize', () => {
+                arrows.forEach(arrow => {
+                    const [from, to] = arrow.id.split('-').slice(1, 3);
+                    updateArrow(arrow, document.getElementById(from), document.getElementById(to), arrow.querySelector('text').textContent, arrow.querySelector('path').getAttribute('stroke'));
+                });
+            });
+        }
+
+        const startSimulation = () => {
+            simulationInterval = setInterval(() => {
+                const types = ['legit', 'attack', 'bot'];
+                const randomType = types[Math.floor(Math.random() * types.length)];
+                simulateTraffic(randomType);
+            }, 4000);
+        };
+
+        const stopSimulation = () => clearInterval(simulationInterval);
+        const simulateLegitimate = () => simulateTraffic('legit');
+        const simulateAttack = () => simulateTraffic('attack');
+        const simulateBot = () => simulateTraffic('bot');
+        const resetCounters = () => {
+            counters = { total: 0, threats: 0, responses: 0, updates: 0 };
+            updateCounters();
+        };
+    </script>
+</body>
+</html>
